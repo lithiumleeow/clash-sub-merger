@@ -95,9 +95,13 @@ def verify_admin_or_user_token(token: str, config: Optional[dict] = None) -> dic
         if constant_time_equal(token, user.get("token")):
             if not user.get("enabled", True):
                 raise HTTPException(status_code=403, detail="User account is disabled")
-            expire_time = user.get("expire_time", 0)
-            if expire_time > 0 and expire_time < time.time():
-                raise HTTPException(status_code=403, detail="Subscription expired")
+            expire_time = user.get("expire_time") or 0
+            if expire_time > 0 and expire_time <= time.time():
+                raise HTTPException(
+                    status_code=403,
+                    detail="Subscription expired",
+                    headers={"Cache-Control": "private, no-store"},
+                )
             return {"type": "user", "user_info": user}
 
     raise HTTPException(status_code=401, detail="Invalid subscription token")

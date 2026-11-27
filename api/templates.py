@@ -173,7 +173,24 @@ def list_templates(_: bool = Depends(verify_session)):
     for template in templates:
         template["content"] = _template_content(template)
 
-    return {"templates": [builtin] + templates}
+    return {
+        "templates": [builtin] + templates,
+        "default_template_id": config.get("default_template_id", "builtin"),
+    }
+
+
+@router.put("/{template_id}/default")
+@handle_api_errors
+def set_default_template(template_id: str, _: bool = Depends(verify_session)):
+    """Set the template assigned to newly created users."""
+
+    def apply_default(config: dict):
+        if template_id != "builtin" and not any(t["id"] == template_id for t in config.get("templates", [])):
+            raise HTTPException(status_code=404, detail="Template not found")
+        config["default_template_id"] = template_id
+
+    update_config(apply_default)
+    return {"default_template_id": template_id}
 
 
 @router.get("/builtin")
@@ -304,6 +321,8 @@ def delete_template(template_id: str, _: bool = Depends(verify_session)):
         if not any(t.get("id") == template_id for t in templates):
             raise HTTPException(status_code=404, detail="Template not found")
         config["templates"] = [t for t in templates if t["id"] != template_id]
+        if config.get("default_template_id") == template_id:
+            config.pop("default_template_id", None)
         for subject in [*config.get("users", []), *config.get("admin_tokens", [])]:
             if isinstance(subject, dict) and subject.get("template_id") == template_id:
                 subject["template_id"] = "builtin"

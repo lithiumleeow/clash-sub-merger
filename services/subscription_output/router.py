@@ -541,8 +541,11 @@ def create_subscription_output_router(
                 saved_group_config=saved_group_config,
             )
 
-            # Calculate total traffic info from all subscriptions
+            # Report the earliest expiry that applies to this user subscription.
             total_upload, total_download, total_traffic, total_expire = compute_traffic_totals(enabled_subs)
+            user_expire = (user_info or {}).get("expire_time") or 0
+            if user_expire > 0:
+                total_expire = min(total_expire, user_expire) if total_expire else user_expire
 
             render_context = RenderContext(
                 sub_name=sub_name,

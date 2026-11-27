@@ -53,6 +53,8 @@ rules:
 
 export default function Templates({ showToast }) {
   const [templates, setTemplates] = useState([]);
+  const [defaultTemplateId, setDefaultTemplateId] = useState('builtin');
+  const [settingDefault, setSettingDefault] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [templateContent, setTemplateContent] = useState('');
@@ -78,6 +80,7 @@ export default function Templates({ showToast }) {
       const res = await request.get(`${API_BASE}/templates`, { signal });
       if (signal?.aborted) return;
       setTemplates(res.data.templates || []);
+      setDefaultTemplateId(res.data.default_template_id || 'builtin');
     } catch (err) {
       if (signal?.aborted || isRequestCanceled(err)) return;
       console.error('Failed to fetch templates', err);
@@ -131,6 +134,19 @@ export default function Templates({ showToast }) {
       fetchTemplates();
     } catch (err) {
       showToast?.('重置失败: ' + (err.response?.data?.detail || err.message), 'error');
+    }
+  };
+
+  const setDefaultTemplate = async (templateId) => {
+    setSettingDefault(true);
+    try {
+      const res = await request.put(`${API_BASE}/templates/${templateId}/default`);
+      setDefaultTemplateId(res.data.default_template_id);
+      showToast?.('默认订阅模板已更新');
+    } catch (err) {
+      showToast?.('设置失败: ' + (err.response?.data?.detail || err.message), 'error');
+    } finally {
+      setSettingDefault(false);
     }
   };
 
@@ -223,7 +239,7 @@ export default function Templates({ showToast }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-ink">模版管理</h1>
-          <p className="text-ink-2 text-sm mt-1">管理多个 Clash 配置模版</p>
+          <p className="text-ink-2 text-sm mt-1">管理 Clash 配置模板，新建用户自动使用默认模板</p>
         </div>
         <button
           onClick={() => {
@@ -286,7 +302,15 @@ export default function Templates({ showToast }) {
                 <div className="mt-1">创建: {formatDate(template.created_at)}</div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={settingDefault || defaultTemplateId === template.id}
+                  onClick={() => setDefaultTemplate(template.id)}
+                  className="px-3 py-2 bg-surface-3 text-ink text-sm rounded-lg disabled:opacity-60"
+                >
+                  {defaultTemplateId === template.id ? '默认订阅模板' : '设为默认'}
+                </button>
                 <button
                   onClick={() => openTemplate(template)}
                   className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-surface-3 hover:bg-surface-4 text-ink text-sm rounded-lg transition-colors"

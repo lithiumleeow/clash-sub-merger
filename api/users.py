@@ -206,7 +206,7 @@ def create_user(data: CreateUser, _: bool = Depends(verify_session)):
             "expire_time": data.expire_time,
             "created_at": int(time.time()),
             "allocations": {},
-            "template_id": "builtin",
+            "template_id": config.get("default_template_id", "builtin"),
             "group_config": {},
         }
         config.setdefault("users", []).append(user)
